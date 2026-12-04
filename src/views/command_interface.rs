@@ -171,13 +171,38 @@ fn execute_command(
         }
 
         Command::Remove(name) => {
-            if confirm_action(&format!("remove {}", name)) {
-                match manager.remove(&name) {
-                    Ok(()) => println!("Package removed: {}", name),
-                    Err(error) => println!("Error: {}", error),
+            match manager.remove_preview(&name) {
+                Ok((removal_plan, remaining_packages)) => {
+                    println!("Removal preview:");
+
+                    println!("Packages to be removed:");
+                    if removal_plan.is_empty() {
+                        println!("  None");
+                    } else {
+                        removal_plan.for_each(|package| {
+                            println!("  - {}", package);
+                        });
+                    }
+
+                    println!("Packages that will remain:");
+                    if remaining_packages.is_empty() {
+                        println!("  None");
+                    } else {
+                        remaining_packages.for_each(|package| {
+                            println!("  = {}", package);
+                        });
+                    }
+
+                    if confirm_action(&format!("remove {}", name)) {
+                        match manager.remove(&name) {
+                            Ok(()) => println!("Package removed: {}", name),
+                            Err(error) => println!("Error: {}", error),
+                        }
+                    } else {
+                        println!("Removal cancelled.");
+                    }
                 }
-            } else {
-                println!("Removal cancelled.");
+                Err(error) => println!("Error: {}", error),
             }
         }
 
