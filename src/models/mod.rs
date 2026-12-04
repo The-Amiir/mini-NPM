@@ -1,4 +1,5 @@
 use crate::data_structures::linked_list::LinkedList;
+use crate::errors::PackageError;
 use serde_json::Value;
 use std::fs;
 
@@ -41,30 +42,42 @@ impl PackageRegistry {
         self.packages.is_empty()
     }
 
-    pub fn load_from_file(path: &str) -> Result<Self, String> {
+    pub fn load_from_file(path: &str) -> Result<Self, PackageError> {
         let content = fs::read_to_string(path)
-            .map_err(|error| format!("Failed to read registry file: {}", error))?;
+            .map_err(|error| PackageError::RegistryRead(error.to_string()))?;
 
         let data: Value = serde_json::from_str(&content)
-            .map_err(|error| format!("Invalid JSON: {}", error))?;
+            .map_err(|error| PackageError::InvalidJson(error.to_string()))?;
 
         let object = data
             .as_object()
-            .ok_or(String::from("Registry must be a JSON object"))?;
+            .ok_or_else(|| {
+                PackageError::InvalidRegistry(
+                    String::from("Registry must be a JSON object")
+                )
+            })?;
 
         let mut registry = Self::new();
 
         for (name, value) in object {
             let dependencies_array = value
                 .as_array()
-                .ok_or(format!("Dependencies of {} must be an array", name))?;
+                .ok_or_else(|| {
+                    PackageError::InvalidRegistry(
+                        format!("Dependencies of {} must be an array", name)
+                    )
+                })?;
 
             let mut dependencies = LinkedList::new();
 
             for dependency in dependencies_array {
                 let dependency_name = dependency
                     .as_str()
-                    .ok_or(format!("Invalid dependency in package {}", name))?;
+                    .ok_or_else(|| {
+                        PackageError::InvalidRegistry(
+                            format!("Invalid dependency in package {}", name)
+                        )
+                    })?;
 
                 if dependencies.find_by(|item| item == dependency_name).is_none() {
                     dependencies.push_back(String::from(dependency_name));
