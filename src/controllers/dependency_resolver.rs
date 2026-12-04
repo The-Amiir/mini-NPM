@@ -1,7 +1,7 @@
 use crate::data_structures::linked_list::LinkedList;
-use crate::data_structures::stack::Stack;
 use crate::data_structures::queue::Queue;
-use crate::models::PackageRegistry;
+use crate::data_structures::stack::Stack;
+use crate::models::{InstallType, InstalledStore, PackageRegistry};
 
 pub struct DependencyResolver {
     registry: PackageRegistry,
@@ -128,6 +128,84 @@ impl DependencyResolver {
         }
 
         Ok(result)
+    }
+
+    pub fn get_removal_plan(
+        &self,
+        package_name: &str,
+        installed: &InstalledStore,
+    ) -> Result<LinkedList<String>, String> {
+        let target = installed
+            .find(package_name)
+            .ok_or(format!("Package is not installed: {}", package_name))?;
+
+        if target.install_type != InstallType::Direct {
+            return Err(format!(
+                "Cannot directly remove dependency: {}",
+                package_name
+            ));
+        }
+
+        let mut queue = Queue::new();
+        let mut visited = LinkedList::new();
+        let mut removal_plan = LinkedList::new();
+
+        let mut validation_error = None;
+
+        installed.for_each(|package| {
+            if package.install_type == InstallType::Direct
+                && package.name != package_name
+            {
+                if let Err(message) = self.detect_cycle(&package.name) {
+                    validation_error = Some(message);
+                } else {
+                    queue.enqueue(package.name.clone());
+                    visited.push_front(package.name.clone());
+                }
+            }
+        });
+
+        if let Some(message) = validation_error {
+            return Err(message);
+        }
+
+        while let Some(current_name) = queue.dequeue() {
+            let package = self.registry
+                .find(&current_name)
+                .ok_or(format!("Package not found: {}", current_name))?;
+
+            let mut error = None;
+
+            package.dependencies.for_each(|dependency| {
+                if visited.find_by(|name| name == dependency).is_none() {
+                    if self.registry.find(dependency).is_none() {
+                        error = Some(format!(
+                            "Package not found: {}",
+                            dependency
+                        ));
+                    } else {
+                        visited.push_front(dependency.clone());
+                        queue.enqueue(dependency.clone());
+                    }
+                }
+            });
+
+            if let Some(message) = error {
+                return Err(message);
+            }
+        }
+
+        removal_plan.push_back(String::from(package_name));
+
+        installed.for_each(|package| {
+            if package.install_type == InstallType::Dependency
+                && visited.find_by(|name| name == &package.name).is_none()
+            {
+                removal_plan.push_back(package.name.clone());
+            }
+        });
+
+        Ok(removal_plan)
     }
 }
 
