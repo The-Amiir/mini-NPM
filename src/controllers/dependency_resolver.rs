@@ -195,6 +195,13 @@ impl DependencyResolver {
             }
         }
 
+        if visited.find_by(|name| name == package_name).is_some() {
+            return Err(format!(
+                "Cannot remove package: {} is required by another installed package",
+                package_name
+            ));
+        }
+
         removal_plan.push_back(String::from(package_name));
 
         installed.for_each(|package| {
