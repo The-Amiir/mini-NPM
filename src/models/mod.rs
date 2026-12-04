@@ -1,3 +1,4 @@
+use crate::data_structures::linked_list::LinkedList;
 #[derive(Debug, PartialEq, Eq, Clone, Copy)]
 pub enum InstallType {
     Direct,
@@ -6,7 +7,7 @@ pub enum InstallType {
 
 pub struct PackageDefinition {
     pub name: String,
-    pub dependencies: Vec<String>,
+    pub dependencies: LinkedList<String>,
 }
 
 pub struct InstalledPackage {
@@ -14,7 +15,6 @@ pub struct InstalledPackage {
     pub install_type: InstallType,
 }
 
-use crate::data_structures::linked_list::LinkedList;
 
 pub struct InstalledStore {
     packages: LinkedList<InstalledPackage>,
