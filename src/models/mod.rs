@@ -49,3 +49,38 @@ impl InstalledStore {
         self.packages.is_empty()
     }
 }
+
+
+
+
+pub struct CommandHistory {
+    commands: LinkedList<String>,
+}
+
+impl CommandHistory {
+    pub fn new() -> Self {
+        Self {
+            commands: LinkedList::new(),
+        }
+    }
+
+    pub fn add(&mut self, command: String) {
+        self.commands.push_front(command);
+    }
+
+    pub fn len(&self) -> usize {
+        self.commands.len()
+    }
+
+    pub fn is_empty(&self) -> bool {
+        self.commands.is_empty()
+    }
+
+    pub fn for_each<F>(&self, operation: F)
+    where
+        F: FnMut(&String),
+    {
+        self.commands.for_each(operation);
+    }
+}
+
