@@ -42,6 +42,21 @@ impl<T> LinkedList<T> {
         })
     }
 
+    pub fn push_back(&mut self, data: T) {
+        let mut current = &mut self.head;
+
+        while let Some(node) = current {
+            current = &mut node.next;
+        }
+
+        *current = Some(Box::new(Node {
+            data,
+            next: None,
+        }));
+
+        self.len += 1;
+    }
+
     pub fn for_each<F>(&self, mut operation: F)
     where
         F: FnMut(&T),
