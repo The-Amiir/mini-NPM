@@ -24,11 +24,8 @@ impl DependencyResolver {
         stack: &mut Stack<String>,
         visited: &mut LinkedList<String>,
     ) -> Result<(), String> {
-        if stack.contains(&package_name.to_string()) {
-            return Err(format!(
-                "Circular dependency detected at package: {}",
-                package_name
-            ));
+       if stack.contains(&package_name.to_string()) {
+            return Err(self.cycle_message(stack, package_name));
         }
 
         if visited.find_by(|name| name == package_name).is_some() {
@@ -56,4 +53,37 @@ impl DependencyResolver {
 
         result
     }
+
+    fn cycle_message(&self, stack: &Stack<String>, package_name: &str) -> String {
+        let mut reversed_path = LinkedList::new();
+
+        stack.for_each(|name| {
+            reversed_path.push_front(name.clone());
+        });
+
+        let mut message = String::from("Circular dependency detected: ");
+        let mut started = false;
+        let mut first = true;
+
+        reversed_path.for_each(|name| {
+            if name == package_name {
+                started = true;
+            }
+
+            if started {
+                if !first {
+                    message.push_str(" -> ");
+                }
+
+                message.push_str(name);
+                first = false;
+            }
+        });
+
+        message.push_str(" -> ");
+        message.push_str(package_name);
+
+        message
+    }
 }
+
