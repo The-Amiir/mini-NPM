@@ -1,5 +1,6 @@
 use crate::data_structures::linked_list::LinkedList;
 use crate::controllers::dependency_resolver::DependencyResolver;
+use crate::errors::PackageError;
 use crate::models::{
     CommandHistory,
     InstallType,
@@ -26,7 +27,7 @@ impl PackageManager {
     pub fn install_preview(
         &self,
         package_name: &str,
-    ) -> Result<(LinkedList<String>, LinkedList<String>), String> {
+    ) -> Result<(LinkedList<String>, LinkedList<String>), PackageError> {
         let dependencies = self.resolver.get_dependencies(package_name)?;
 
         let mut new_packages = LinkedList::new();
@@ -49,7 +50,7 @@ impl PackageManager {
         Ok((new_packages, already_installed))
     }
 
-    pub fn install(&mut self, package_name: &str) -> Result<(), String> {
+    pub fn install(&mut self, package_name: &str) -> Result<(), PackageError> {
         if let Some(package) = self.installed.find(package_name)
             && package.install_type == InstallType::Direct
         {
@@ -84,7 +85,7 @@ impl PackageManager {
     pub fn remove_preview(
         &self,
         package_name: &str,
-    ) -> Result<(LinkedList<String>, LinkedList<String>), String> {
+    ) -> Result<(LinkedList<String>, LinkedList<String>), PackageError> {
         let removal_plan = self.resolver.get_removal_plan(
             package_name,
             &self.installed,
@@ -101,7 +102,7 @@ impl PackageManager {
         Ok((removal_plan, remaining_packages))
     }
 
-    pub fn remove(&mut self, package_name: &str) -> Result<(), String> {
+    pub fn remove(&mut self, package_name: &str) -> Result<(), PackageError> {
         let removal_plan = self.resolver.get_removal_plan(
             package_name,
             &self.installed,
