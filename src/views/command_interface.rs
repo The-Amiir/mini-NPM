@@ -1,3 +1,6 @@
+use std::io::{self, Write};
+
+#[derive(Debug)]
 pub enum Command {
     Install(String),
     Remove(String),
@@ -45,5 +48,21 @@ pub fn parse_command(input: &str) -> Result<Command, String> {
         }
 
         _ => Err(String::from("Unknown command")),
+    }
+}
+
+pub fn read_command() -> Result<Option<String>, String> {
+    print!("mini-npm> ");
+
+    io::stdout()
+        .flush()
+        .map_err(|error| error.to_string())?;
+
+    let mut input = String::new();
+
+    match io::stdin().read_line(&mut input) {
+        Ok(0) => Ok(None),
+        Ok(_) => Ok(Some(input.trim().to_string())),
+        Err(error) => Err(format!("Input error: {}", error)),
     }
 }
