@@ -10,6 +10,33 @@ pub struct PackageDefinition {
     pub dependencies: LinkedList<String>,
 }
 
+pub struct PackageRegistry {
+    packages: LinkedList<PackageDefinition>,
+}
+
+impl PackageRegistry {
+    pub fn new() -> Self {
+        Self {
+            packages: LinkedList::new(),
+        }
+    }
+
+    pub fn add(&mut self, package: PackageDefinition) {
+        self.packages.push_front(package);
+    }
+
+    pub fn find(&self, name: &str) -> Option<&PackageDefinition> {
+        self.packages.find_by(|package| package.name == name)
+    }
+
+    pub fn len(&self) -> usize {
+        self.packages.len()
+    }
+
+    pub fn is_empty(&self) -> bool {
+        self.packages.is_empty()
+    }
+}
 pub struct InstalledPackage {
     pub name: String,
     pub install_type: InstallType,
