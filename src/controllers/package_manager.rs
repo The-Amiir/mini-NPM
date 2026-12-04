@@ -1,5 +1,4 @@
 use crate::controllers::dependency_resolver::DependencyResolver;
-use crate::data_structures::linked_list::LinkedList;
 use crate::models::{
     CommandHistory,
     InstallType,
@@ -24,10 +23,10 @@ impl PackageManager {
     }
 
     pub fn install(&mut self, package_name: &str) -> Result<(), String> {
-        if let Some(package) = self.installed.find(package_name) {
-            if package.install_type == InstallType::Direct {
-                return Ok(());
-            }
+        if let Some(package) = self.installed.find(package_name)
+            && package.install_type == InstallType::Direct
+        {
+            return Ok(());
         }
 
         let dependencies = self.resolver.get_dependencies(package_name)?;
