@@ -1,6 +1,9 @@
 use crate::controllers::dependency_resolver::DependencyResolver;
+use crate::data_structures::linked_list::LinkedList;
 use crate::models::{
     CommandHistory,
+    InstallType,
+    InstalledPackage,
     InstalledStore,
     PackageRegistry,
 };
@@ -18,5 +21,37 @@ impl PackageManager {
             installed: InstalledStore::new(),
             history: CommandHistory::new(),
         }
+    }
+
+    pub fn install(&mut self, package_name: &str) -> Result<(), String> {
+        if let Some(package) = self.installed.find(package_name) {
+            if package.install_type == InstallType::Direct {
+                return Ok(());
+            }
+        }
+
+        let dependencies = self.resolver.get_dependencies(package_name)?;
+
+        dependencies.for_each(|dependency_name| {
+            if self.installed.find(dependency_name).is_none() {
+                self.installed.add(InstalledPackage {
+                    name: dependency_name.clone(),
+                    install_type: InstallType::Dependency,
+                });
+            }
+        });
+
+        if self.installed.find(package_name).is_some() {
+            self.installed.remove(package_name);
+        }
+
+        self.installed.add(InstalledPackage {
+            name: String::from(package_name),
+            install_type: InstallType::Direct,
+        });
+
+        self.history.add(format!("install {}", package_name));
+
+        Ok(())
     }
 }
