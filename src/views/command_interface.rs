@@ -1,4 +1,6 @@
 use std::io::{self, Write};
+use crate::controllers::package_manager::PackageManager;
+use crate::models::InstallType;
 
 #[derive(Debug)]
 pub enum Command {
@@ -65,4 +67,93 @@ pub fn read_command() -> Result<Option<String>, String> {
         Ok(_) => Ok(Some(input.trim().to_string())),
         Err(error) => Err(format!("Input error: {}", error)),
     }
+}
+
+pub fn run(manager: &mut PackageManager) {
+    loop {
+        let input = match read_command() {
+            Ok(Some(input)) => input,
+            Ok(None) => {
+                println!("\nGoodbye!");
+                break;
+            }
+            Err(error) => {
+                println!("{}", error);
+                continue;
+            }
+        };
+
+        if input.is_empty() {
+            continue;
+        }
+
+        match parse_command(&input) {
+            Ok(command) => {
+                if !execute_command(command, manager) {
+                    break;
+                }
+            }
+            Err(error) => println!("Error: {}", error),
+        }
+    }
+}
+
+fn execute_command(
+    command: Command,
+    manager: &mut PackageManager,
+) -> bool {
+    match command {
+        Command::Install(name) => {
+            match manager.install(&name) {
+                Ok(()) => println!("Package installed: {}", name),
+                Err(error) => println!("Error: {}", error),
+            }
+        }
+
+        Command::Remove(name) => {
+            match manager.remove(&name) {
+                Ok(()) => println!("Package removed: {}", name),
+                Err(error) => println!("Error: {}", error),
+            }
+        }
+
+        Command::List => {
+            println!("Installed packages:");
+
+            manager.installed_packages().for_each(|package| {
+                let install_type = match package.install_type {
+                    InstallType::Direct => "Direct",
+                    InstallType::Dependency => "Dependency",
+                };
+
+                println!("{} ({})", package.name, install_type);
+            });
+        }
+
+        Command::History => {
+            println!("Command history:");
+
+            manager.command_history().for_each(|command| {
+                println!("{}", command);
+            });
+        }
+
+        Command::Help => {
+            println!("Available commands:");
+            println!("install <package>");
+            println!("remove <package>");
+            println!("list");
+            println!("history");
+            println!("help");
+            println!("exit");
+            println!("quit");
+        }
+
+        Command::Exit => {
+            println!("Goodbye!");
+            return false;
+        }
+    }
+
+    true
 }
