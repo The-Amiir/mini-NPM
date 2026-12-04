@@ -2,6 +2,7 @@ use crate::data_structures::linked_list::LinkedList;
 use crate::data_structures::queue::Queue;
 use crate::data_structures::stack::Stack;
 use crate::models::{InstallType, InstalledStore, PackageRegistry};
+use crate::errors::PackageError;
 
 pub struct DependencyResolver {
     registry: PackageRegistry,
@@ -12,7 +13,7 @@ impl DependencyResolver {
         Self { registry }
     }
 
-    pub fn detect_cycle(&self, package_name: &str) -> Result<(), String> {
+    pub fn detect_cycle(&self, package_name: &str) -> Result<(), PackageError> {
         let mut stack = Stack::new();
         let mut visited = LinkedList::new();
 
@@ -24,17 +25,20 @@ impl DependencyResolver {
         package_name: &str,
         stack: &mut Stack<String>,
         visited: &mut LinkedList<String>,
-    ) -> Result<(), String> {
-       if stack.contains(&package_name.to_string()) {
-            return Err(self.cycle_message(stack, package_name));
+    ) -> Result<(), PackageError> {
+        if stack.contains(&package_name.to_string()) {
+            return Err(PackageError::CircularDependency(
+                self.cycle_message(stack, package_name),
+            ));
         }
 
         if visited.find_by(|name| name == package_name).is_some() {
             return Ok(());
         }
 
-        let package = self.registry.find(package_name)
-            .ok_or(format!("Package not found: {}", package_name))?;
+        let package = self.registry
+        .find(package_name)
+        .ok_or_else(|| PackageError::PackageNotFound(package_name.to_string()))?;
 
         stack.push(package_name.to_string());
 
@@ -90,7 +94,7 @@ impl DependencyResolver {
     pub fn get_dependencies(
         &self,
         package_name: &str,
-    ) -> Result<LinkedList<String>, String> {
+    ) -> Result<LinkedList<String>, PackageError> {
         self.detect_cycle(package_name)?;
 
         let mut queue = Queue::new();
@@ -102,17 +106,16 @@ impl DependencyResolver {
 
         while let Some(current_name) = queue.dequeue() {
             let package = self.registry
-                .find(&current_name)
-                .ok_or(format!("Package not found: {}", current_name))?;
+            .find(&current_name)
+            .ok_or_else(|| PackageError::PackageNotFound(current_name.clone()))?;
 
             let mut error = None;
 
             package.dependencies.for_each(|dependency| {
                 if visited.find_by(|name| name == dependency).is_none() {
                     if self.registry.find(dependency).is_none() {
-                        error = Some(format!(
-                            "Package not found: {}",
-                            dependency
+                        error = Some(PackageError::PackageNotFound(
+                            dependency.clone(),
                         ));
                     } else {
                         visited.push_front(dependency.clone());
@@ -134,15 +137,14 @@ impl DependencyResolver {
         &self,
         package_name: &str,
         installed: &InstalledStore,
-    ) -> Result<LinkedList<String>, String> {
+    ) -> Result<LinkedList<String>, PackageError> {
         let target = installed
             .find(package_name)
-            .ok_or(format!("Package is not installed: {}", package_name))?;
+            .ok_or_else(|| PackageError::PackageNotInstalled(package_name.to_string()))?;
 
         if target.install_type != InstallType::Direct {
-            return Err(format!(
-                "Cannot directly remove dependency: {}",
-                package_name
+            return Err(PackageError::CannotRemoveDependency(
+                package_name.to_string(),
             ));
         }
 
@@ -170,18 +172,17 @@ impl DependencyResolver {
         }
 
         while let Some(current_name) = queue.dequeue() {
-            let package = self.registry
-                .find(&current_name)
-                .ok_or(format!("Package not found: {}", current_name))?;
+           let package = self.registry
+            .find(&current_name)
+            .ok_or_else(|| PackageError::PackageNotFound(current_name.clone()))?;
 
             let mut error = None;
 
             package.dependencies.for_each(|dependency| {
                 if visited.find_by(|name| name == dependency).is_none() {
                     if self.registry.find(dependency).is_none() {
-                        error = Some(format!(
-                            "Package not found: {}",
-                            dependency
+                        error = Some(PackageError::PackageNotFound(
+                            dependency.clone(),
                         ));
                     } else {
                         visited.push_front(dependency.clone());
@@ -196,9 +197,8 @@ impl DependencyResolver {
         }
 
         if visited.find_by(|name| name == package_name).is_some() {
-            return Err(format!(
-                "Cannot remove package: {} is required by another installed package",
-                package_name
+            return Err(PackageError::PackageRequired(
+                package_name.to_string(),
             ));
         }
 

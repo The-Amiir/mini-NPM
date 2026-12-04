@@ -2,6 +2,7 @@ mod data_structures;
 mod models;
 mod controllers;
 mod views;
+mod errors;
 
 use controllers::package_manager::PackageManager;
 use models::PackageRegistry;
