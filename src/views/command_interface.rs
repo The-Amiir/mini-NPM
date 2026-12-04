@@ -135,13 +135,38 @@ fn execute_command(
 ) -> bool {
     match command {
         Command::Install(name) => {
-            if confirm_action(&format!("install {}", name)) {
-                match manager.install(&name) {
-                    Ok(()) => println!("Package installed: {}", name),
-                    Err(error) => println!("Error: {}", error),
+            match manager.install_preview(&name) {
+                Ok((new_packages, already_installed)) => {
+                    println!("Installation preview:");
+
+                    println!("Packages to be installed:");
+                    if new_packages.is_empty() {
+                        println!("  None");
+                    } else {
+                        new_packages.for_each(|package| {
+                            println!("  + {}", package);
+                        });
+                    }
+
+                    println!("Already installed:");
+                    if already_installed.is_empty() {
+                        println!("  None");
+                    } else {
+                        already_installed.for_each(|package| {
+                            println!("  = {}", package);
+                        });
+                    }
+
+                    if confirm_action(&format!("install {}", name)) {
+                        match manager.install(&name) {
+                            Ok(()) => println!("Package installed: {}", name),
+                            Err(error) => println!("Error: {}", error),
+                        }
+                    } else {
+                        println!("Installation cancelled.");
+                    }
                 }
-            } else {
-                println!("Installation cancelled.");
+                Err(error) => println!("Error: {}", error),
             }
         }
 
