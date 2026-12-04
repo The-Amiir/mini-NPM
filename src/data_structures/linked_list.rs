@@ -1,8 +1,10 @@
+#[derive(Debug)]
 struct Node<T> {
     data: T,
     next: Option<Box<Node<T>>>,
 }
 
+#[derive(Debug)]
 pub struct LinkedList<T> {
     head: Option<Box<Node<T>>>,
     len: usize,

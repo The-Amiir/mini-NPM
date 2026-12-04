@@ -1,5 +1,6 @@
 use crate::data_structures::linked_list::LinkedList;
 use crate::data_structures::stack::Stack;
+use crate::data_structures::queue::Queue;
 use crate::models::PackageRegistry;
 
 pub struct DependencyResolver {
@@ -84,6 +85,49 @@ impl DependencyResolver {
         message.push_str(package_name);
 
         message
+    }
+
+    pub fn get_dependencies(
+        &self,
+        package_name: &str,
+    ) -> Result<LinkedList<String>, String> {
+        self.detect_cycle(package_name)?;
+
+        let mut queue = Queue::new();
+        let mut visited = LinkedList::new();
+        let mut result = LinkedList::new();
+
+        queue.enqueue(String::from(package_name));
+        visited.push_front(String::from(package_name));
+
+        while let Some(current_name) = queue.dequeue() {
+            let package = self.registry
+                .find(&current_name)
+                .ok_or(format!("Package not found: {}", current_name))?;
+
+            let mut error = None;
+
+            package.dependencies.for_each(|dependency| {
+                if visited.find_by(|name| name == dependency).is_none() {
+                    if self.registry.find(dependency).is_none() {
+                        error = Some(format!(
+                            "Package not found: {}",
+                            dependency
+                        ));
+                    } else {
+                        visited.push_front(dependency.clone());
+                        result.push_back(dependency.clone());
+                        queue.enqueue(dependency.clone());
+                    }
+                }
+            });
+
+            if let Some(message) = error {
+                return Err(message);
+            }
+        }
+
+        Ok(result)
     }
 }
 
