@@ -54,4 +54,22 @@ impl PackageManager {
 
         Ok(())
     }
+
+    pub fn remove(&mut self, package_name: &str) -> Result<(), String> {
+        let removal_plan = self.resolver.get_removal_plan(
+            package_name,
+            &self.installed,
+        )?;
+
+        removal_plan.for_each(|name| {
+            self.installed.remove(name);
+        });
+
+        self.history.add(format!("remove {}", package_name));
+
+        Ok(())
+    }
 }
+
+
+
