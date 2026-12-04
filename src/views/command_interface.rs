@@ -111,13 +111,12 @@ pub fn run(manager: &mut PackageManager) {
     }
 }
 
-fn confirm_action(action: &str) -> bool {
+fn confirm_action(action: &str) -> Result<bool, PackageError> {
     loop {
         print!("Are you sure you want to {}? (y/n): ", action);
 
         if let Err(error) = io::stdout().flush() {
-            println!("Output error: {}", error);
-            return false;
+            return Err(PackageError::Output(error.to_string()));
         }
 
         let mut input = String::new();
@@ -125,18 +124,17 @@ fn confirm_action(action: &str) -> bool {
         match io::stdin().read_line(&mut input) {
             Ok(0) => {
                 println!("\nOperation cancelled.");
-                return false;
+                return Ok(false);
             }
             Ok(_) => {
                 match input.trim().to_lowercase().as_str() {
-                    "y" => return true,
-                    "n" => return false,
+                    "y" => return Ok(true),
+                    "n" => return Ok(false),
                     _ => println!("Please enter y or n."),
                 }
             }
             Err(error) => {
-                println!("Input error: {}", error);
-                return false;
+                return Err(PackageError::Input(error.to_string()));
             }
         }
     }
@@ -170,13 +168,19 @@ fn execute_command(
                         });
                     }
 
-                    if confirm_action(&format!("install {}", name)) {
-                        match manager.install(&name) {
-                            Ok(()) => println!("Package installed: {}", name),
-                            Err(error) => println!("Error: {}", error),
+                    match confirm_action(&format!("install {}", name)) {
+                        Ok(true) => {
+                            match manager.install(&name) {
+                                Ok(()) => println!("Package installed: {}", name),
+                                Err(error) => println!("Error: {}", error),
+                            }
                         }
-                    } else {
-                        println!("Installation cancelled.");
+                        Ok(false) => {
+                            println!("Installation cancelled.");
+                        }
+                        Err(error) => {
+                            println!("Error: {}", error);
+                        }
                     }
                 }
                 Err(error) => println!("Error: {}", error),
@@ -206,13 +210,19 @@ fn execute_command(
                         });
                     }
 
-                    if confirm_action(&format!("remove {}", name)) {
-                        match manager.remove(&name) {
-                            Ok(()) => println!("Package removed: {}", name),
-                            Err(error) => println!("Error: {}", error),
+                    match confirm_action(&format!("remove {}", name)) {
+                        Ok(true) => {
+                            match manager.remove(&name) {
+                                Ok(()) => println!("Package removed: {}", name),
+                                Err(error) => println!("Error: {}", error),
+                            }
                         }
-                    } else {
-                        println!("Removal cancelled.");
+                        Ok(false) => {
+                            println!("Removal cancelled.");
+                        }
+                        Err(error) => {
+                            println!("Error: {}", error);
+                        }
                     }
                 }
                 Err(error) => println!("Error: {}", error),
