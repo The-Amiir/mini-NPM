@@ -27,3 +27,4 @@ impl<T> Stack<T> {
         self.items.len()
     }
 }
+
