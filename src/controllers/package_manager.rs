@@ -69,6 +69,14 @@ impl PackageManager {
 
         Ok(())
     }
+
+    pub fn installed_packages(&self) -> &InstalledStore {
+        &self.installed
+    }
+
+    pub fn command_history(&self) -> &CommandHistory {
+        &self.history
+    }
 }
 
 
