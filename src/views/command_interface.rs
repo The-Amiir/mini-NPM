@@ -1,6 +1,7 @@
 use std::io::{self, Write};
 use crate::controllers::package_manager::PackageManager;
 use crate::models::InstallType;
+use crate::errors::PackageError;
 
 #[derive(Debug)]
 pub enum Command {
@@ -12,29 +13,37 @@ pub enum Command {
     Exit,
 }
 
-pub fn parse_command(input: &str) -> Result<Command, String> {
+pub fn parse_command(input: &str) -> Result<Command, PackageError> {
     let mut parts = input.split_whitespace();
 
     let command = match parts.next() {
         Some(command) => command,
-        None => return Err(String::from("Empty command")),
+        None => return Err(PackageError::InvalidCommand(
+            String::from("Empty Command")
+        )),
     };
 
     let argument = parts.next();
 
     if parts.next().is_some() {
-        return Err(String::from("Too many arguments"));
+        return Err(PackageError::InvalidCommand(
+            String::from("Too Many Arguments")
+        ));
     }
 
     match command {
         "install" => match argument {
             Some(name) => Ok(Command::Install(String::from(name))),
-            None => Err(String::from("Usage: install <package>")),
+            None => Err(PackageError::InvalidCommand(
+                String::from("Usage: install <package>")
+            )),
         },
 
         "remove" => match argument {
             Some(name) => Ok(Command::Remove(String::from(name))),
-            None => Err(String::from("Usage: remove <package>")),
+            None => Err(PackageError::InvalidCommand(
+                String::from("Usage: remove <package>")
+            )),
         },
 
         "list" if argument.is_none() => Ok(Command::List),
@@ -46,26 +55,30 @@ pub fn parse_command(input: &str) -> Result<Command, String> {
         "exit" | "quit" if argument.is_none() => Ok(Command::Exit),
 
         "list" | "history" | "help" | "exit" | "quit" => {
-            Err(String::from("This command does not accept arguments"))
+            Err(PackageError::InvalidCommand(
+                String::from("This command does not accept arguments")
+            ))
         }
 
-        _ => Err(String::from("Unknown command")),
+        _ => Err(PackageError::InvalidCommand(
+                String::from("Unknown command")
+            )),
     }
 }
 
-pub fn read_command() -> Result<Option<String>, String> {
+pub fn read_command() -> Result<Option<String>, PackageError> {
     print!("mini-npm> ");
 
     io::stdout()
         .flush()
-        .map_err(|error| error.to_string())?;
+        .map_err(|error| PackageError::Output(error.to_string()))?;
 
     let mut input = String::new();
 
     match io::stdin().read_line(&mut input) {
         Ok(0) => Ok(None),
         Ok(_) => Ok(Some(input.trim().to_string())),
-        Err(error) => Err(format!("Input error: {}", error)),
+        Err(error) => Err(PackageError::Input(error.to_string())),
     }
 }
 
