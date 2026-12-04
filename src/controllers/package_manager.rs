@@ -81,6 +81,26 @@ impl PackageManager {
         Ok(())
     }
 
+    pub fn remove_preview(
+        &self,
+        package_name: &str,
+    ) -> Result<(LinkedList<String>, LinkedList<String>), String> {
+        let removal_plan = self.resolver.get_removal_plan(
+            package_name,
+            &self.installed,
+        )?;
+
+        let mut remaining_packages = LinkedList::new();
+
+        self.installed.for_each(|package| {
+            if removal_plan.find_by(|name| name == &package.name).is_none() {
+                remaining_packages.push_back(package.name.clone());
+            }
+        });
+
+        Ok((removal_plan, remaining_packages))
+    }
+
     pub fn remove(&mut self, package_name: &str) -> Result<(), String> {
         let removal_plan = self.resolver.get_removal_plan(
             package_name,
