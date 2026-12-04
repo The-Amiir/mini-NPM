@@ -68,5 +68,46 @@ impl<T> LinkedList<T> {
             current = node.next.as_deref();
         }
     }
+
+    pub fn find_by<F>(&self, mut predicate: F) -> Option<&T>
+where
+    F: FnMut(&T) -> bool,
+{
+    let mut current = self.head.as_deref();
+
+    while let Some(node) = current {
+        if predicate(&node.data) {
+            return Some(&node.data);
+        }
+
+        current = node.next.as_deref();
+    }
+
+    None
+}
+
+pub fn remove_by<F>(&mut self, mut predicate: F) -> Option<T>
+where
+    F: FnMut(&T) -> bool,
+{
+    let mut current = &mut self.head;
+
+    loop {
+        let should_remove = match current.as_ref() {
+            Some(node) => predicate(&node.data),
+            None => return None,
+        };
+
+        if should_remove {
+            let mut removed = current.take().unwrap();
+            *current = removed.next.take();
+            self.len -= 1;
+
+            return Some(removed.data);
+        }
+
+        current = &mut current.as_mut().unwrap().next;
+    }
+}
 }
 
