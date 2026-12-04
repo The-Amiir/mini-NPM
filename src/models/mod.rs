@@ -120,6 +120,13 @@ impl InstalledStore {
     pub fn is_empty(&self) -> bool {
         self.packages.is_empty()
     }
+
+    pub fn for_each<F>(&self, operation: F)
+    where
+        F: FnMut(&InstalledPackage),
+    {
+        self.packages.for_each(operation);
+    }
 }
 
 
