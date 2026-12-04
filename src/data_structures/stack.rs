@@ -26,5 +26,12 @@ impl<T> Stack<T> {
     pub fn len(&self) -> usize {
         self.items.len()
     }
+
+    pub fn contains(&self, value: &T) -> bool
+        where
+            T: PartialEq,
+        {
+            self.items.find_by(|item| item == value).is_some()
+    }
 }
 
