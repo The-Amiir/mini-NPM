@@ -33,5 +33,12 @@ impl<T> Stack<T> {
         {
             self.items.find_by(|item| item == value).is_some()
     }
+
+    pub fn for_each<F>(&self, operation: F)
+        where
+            F: FnMut(&T),
+        {
+            self.items.for_each(operation);
+    }
 }
 
