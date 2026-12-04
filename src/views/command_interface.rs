@@ -98,22 +98,61 @@ pub fn run(manager: &mut PackageManager) {
     }
 }
 
+fn confirm_action(action: &str) -> bool {
+    loop {
+        print!("Are you sure you want to {}? (y/n): ", action);
+
+        if let Err(error) = io::stdout().flush() {
+            println!("Output error: {}", error);
+            return false;
+        }
+
+        let mut input = String::new();
+
+        match io::stdin().read_line(&mut input) {
+            Ok(0) => {
+                println!("\nOperation cancelled.");
+                return false;
+            }
+            Ok(_) => {
+                match input.trim().to_lowercase().as_str() {
+                    "y" => return true,
+                    "n" => return false,
+                    _ => println!("Please enter y or n."),
+                }
+            }
+            Err(error) => {
+                println!("Input error: {}", error);
+                return false;
+            }
+        }
+    }
+}
+
 fn execute_command(
     command: Command,
     manager: &mut PackageManager,
 ) -> bool {
     match command {
         Command::Install(name) => {
-            match manager.install(&name) {
-                Ok(()) => println!("Package installed: {}", name),
-                Err(error) => println!("Error: {}", error),
+            if confirm_action(&format!("install {}", name)) {
+                match manager.install(&name) {
+                    Ok(()) => println!("Package installed: {}", name),
+                    Err(error) => println!("Error: {}", error),
+                }
+            } else {
+                println!("Installation cancelled.");
             }
         }
 
         Command::Remove(name) => {
-            match manager.remove(&name) {
-                Ok(()) => println!("Package removed: {}", name),
-                Err(error) => println!("Error: {}", error),
+            if confirm_action(&format!("remove {}", name)) {
+                match manager.remove(&name) {
+                    Ok(()) => println!("Package removed: {}", name),
+                    Err(error) => println!("Error: {}", error),
+                }
+            } else {
+                println!("Removal cancelled.");
             }
         }
 
@@ -157,3 +196,4 @@ fn execute_command(
 
     true
 }
+
