@@ -1,3 +1,4 @@
+use crate::data_structures::linked_list::LinkedList;
 use crate::controllers::dependency_resolver::DependencyResolver;
 use crate::models::{
     CommandHistory,
@@ -20,6 +21,32 @@ impl PackageManager {
             installed: InstalledStore::new(),
             history: CommandHistory::new(),
         }
+    }
+
+    pub fn install_preview(
+        &self,
+        package_name: &str,
+    ) -> Result<(LinkedList<String>, LinkedList<String>), String> {
+        let dependencies = self.resolver.get_dependencies(package_name)?;
+
+        let mut new_packages = LinkedList::new();
+        let mut already_installed = LinkedList::new();
+
+        if self.installed.find(package_name).is_some() {
+            already_installed.push_back(String::from(package_name));
+        } else {
+            new_packages.push_back(String::from(package_name));
+        }
+
+        dependencies.for_each(|dependency| {
+            if self.installed.find(dependency).is_some() {
+                already_installed.push_back(dependency.clone());
+            } else {
+                new_packages.push_back(dependency.clone());
+            }
+        });
+
+        Ok((new_packages, already_installed))
     }
 
     pub fn install(&mut self, package_name: &str) -> Result<(), String> {
