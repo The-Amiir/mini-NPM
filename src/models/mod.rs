@@ -1,4 +1,8 @@
 use crate::data_structures::linked_list::LinkedList;
+use serde_json::Value;
+use std::fs;
+
+
 #[derive(Debug, PartialEq, Eq, Clone, Copy)]
 pub enum InstallType {
     Direct,
@@ -36,7 +40,48 @@ impl PackageRegistry {
     pub fn is_empty(&self) -> bool {
         self.packages.is_empty()
     }
+
+    pub fn load_from_file(path: &str) -> Result<Self, String> {
+        let content = fs::read_to_string(path)
+            .map_err(|error| format!("Failed to read registry file: {}", error))?;
+
+        let data: Value = serde_json::from_str(&content)
+            .map_err(|error| format!("Invalid JSON: {}", error))?;
+
+        let object = data
+            .as_object()
+            .ok_or(String::from("Registry must be a JSON object"))?;
+
+        let mut registry = Self::new();
+
+        for (name, value) in object {
+            let dependencies_array = value
+                .as_array()
+                .ok_or(format!("Dependencies of {} must be an array", name))?;
+
+            let mut dependencies = LinkedList::new();
+
+            for dependency in dependencies_array {
+                let dependency_name = dependency
+                    .as_str()
+                    .ok_or(format!("Invalid dependency in package {}", name))?;
+
+                if dependencies.find_by(|item| item == dependency_name).is_none() {
+                    dependencies.push_back(String::from(dependency_name));
+                }
+            }
+
+            registry.add(PackageDefinition {
+                name: name.clone(),
+                dependencies,
+            });
+        }
+
+        Ok(registry)
+    }
 }
+
+
 pub struct InstalledPackage {
     pub name: String,
     pub install_type: InstallType,
