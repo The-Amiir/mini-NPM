@@ -9,5 +9,8 @@
     "x": ["y"],
     "y": ["x"],
     "selfref": ["selfref"],
-    "broken": ["utils", "ghost"]
+    "broken": ["utils", "ghost"],
+    "A": ["C"],
+    "B": ["C"],
+    "C": ["D"]
 }
