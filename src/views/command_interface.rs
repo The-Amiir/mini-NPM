@@ -1,6 +1,6 @@
 use std::io::{self, Write};
 use crate::controllers::package_manager::PackageManager;
-use crate::models::{InstallType, InstalledPackage};
+use crate::models::{InstallType};
 use crate::errors::PackageError;
 
 #[derive(Debug)]
