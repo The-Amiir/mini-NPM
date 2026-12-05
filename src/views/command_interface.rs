@@ -1,6 +1,6 @@
 use std::io::{self, Write};
 use crate::controllers::package_manager::PackageManager;
-use crate::models::InstallType;
+use crate::models::{InstallType, InstalledPackage};
 use crate::errors::PackageError;
 
 #[derive(Debug)]
@@ -231,6 +231,10 @@ fn execute_command(
 
         Command::List => {
             println!("Installed packages:");
+            
+            if manager.installed_packages().is_empty(){
+                println!("No packages installed")
+            }
 
             manager.installed_packages().for_each(|package| {
                 let install_type = match package.install_type {
