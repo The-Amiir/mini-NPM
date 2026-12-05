@@ -249,6 +249,10 @@ fn execute_command(
         Command::History => {
             println!("Command history:");
 
+            if manager.command_history().is_empty() {
+                println!("No command has been executed")
+            }
+
             manager.command_history().for_each(|command| {
                 println!("{}", command);
             });
