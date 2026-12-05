@@ -66,7 +66,7 @@ impl DependencyResolver {
             reversed_path.push_front(name.clone());
         });
 
-        let mut message = String::from("Circular dependency detected: ");
+        let mut message = String::new();
         let mut started = false;
         let mut first = true;
 
